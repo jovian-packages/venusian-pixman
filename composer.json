@@ -1,13 +1,13 @@
 {
     "name": "jovian/venusian-pixman",
-    "description": "pixman framebuffer driver for Venusian Topside: framebuffer pixels in pixman images through ext-pixman, byte-exact with VelvetGE.",
+    "description": "pixman for Venusian Topside: a drawing middleware that gives a frame's pixel memory in the layout asked for, through ext-pixman.",
     "version": "0.11.0",
     "type": "library",
     "keywords": [
         "framework",
         "venusian",
         "topside",
-        "framebuffer",
+        "engines",
         "pixman"
     ],
     "license": "MIT",
@@ -28,7 +28,8 @@
         "venusian/topside": "^0.11.5"
     },
     "require-dev": {
-        "pestphp/pest": "^4"
+        "pestphp/pest": "^4",
+        "venusian/framework": "^0.11.0"
     },
     "autoload": {
         "psr-4": {

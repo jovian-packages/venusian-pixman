@@ -1,39 +1,66 @@
-# venusian-pixman
+# jovian/venusian-pixman
 
-The `pixman` framebuffer module for Velvet. It keeps a framebuffer's pixels in a pixman image through
-[ext-pixman](https://github.com/php-io-extensions/pixman), and pixman does every write, copy, conversion and blend.
+[pixman](https://www.pixman.org) for Venusian Topside, through [ext-pixman](https://github.com/php-io-extensions/pixman): the `pixman` drawing middleware, a layout converter. It gives a frame's pixel memory in the layout a request asks for, converted by pixman in one call.
+
+## Requirements
+
+- Linux or macOS, PHP 8.4+.
+- [ext-pixman](https://github.com/php-io-extensions/pixman) 0.11, which builds the pixman it ships with.
+- venusian/topside 0.11.
+
+## Install
 
 ```bash
 composer require jovian/venusian-pixman
 ```
 
-The service provider registers `pixman` on Velvet's framebuffer manager. Pick it in Velvet's config:
+The provider registers the converter under the alias `pixman` on topside's drawing kernel. Nothing runs until a pipeline names it, or until the package's config adds it to every pipeline:
 
-```php
-// config/velvet.php
-'cpu' => ['framebuffers' => ['default' => env('VELVET_FRAMEBUFFER', 'pixman')]],
+```bash
+php computer vendor:publish --tag=pixman-config
 ```
 
-## What it does
+```php
+// config/pixman.php
+return ['every_pipeline' => true];
+```
 
-`VelvetPixmanFramebufferDriver::make()` gives one `PixmanFramebufferImage` a framebuffer. It holds every format pixman
-has a byte layout for (`PixmanFormats`), as the framework defines those bytes: straight colours, so reads hand back the
-bytes as they are. A format pixman has no layout for is refused.
+## Usage
 
-- **The core** (pixel values, fills, segments, clears, RGBA8 in and out, blits to and from other framebuffers,
-  scrolling) does not blend, and gives lustrous-php's bytes.
-- **Compositing and gradients** blend with pixman's `OVER` and a premultiplied source: spans and masks of a solid
-  colour, gradients, and another framebuffer's pixels. Over a translucent destination pixman's arithmetic is not
-  Lustrous's straight-alpha lerp, so blended bytes land within `PixmanFramebufferImage::TOLERANCE` (13, 5% of 255) of
-  lustrous-php's.
-- **Drawing in place.** `memory()` is pixman's bits, so a direct drawer paints them where they are.
-- **No effects** (filter chains, Kawase levels, glass) and no kinds: pixman has one image.
+```php
+use Surface\Engines\Gfx;
+use Surface\Engines\PixelMemory;
+use Surface\Engines\FrameRequest;
+use Surface\Engines\OffscreenSurface;
+use Surface\Contracts\Engines\PixelLayout;
 
-## Tests
+$frame = Gfx::engine()->frame(new OffscreenSurface(100, 100));
+$response = Gfx::pipeline(null, ['pixman'])->draw(
+    new FrameRequest($frame, [$list], [PixelMemory::class], [PixelLayout::RGBA_PREMULTIPLIED]),
+);
+$memory = $response->frame->give(PixelMemory::class);   // RGBA_PREMULTIPLIED, in an image pixman allocated
+```
 
-`tests/Framebuffers/PixmanFramebufferImageTest.php` checks it against lustrous-php: the core byte for byte, blends
-within `TOLERANCE`. It runs inside venusian-velvet's suite, with this package's classes on the autoloader.
+## Behavior
+
+- **Stage.** `CONVERSION`; it takes and gives `PixelMemory`, and works after the drawing. `writes()` is false: it answers with a frame of its own and never writes into the frame it is handed.
+- **Converts** when the request asks for layouts, is answered in `PixelMemory`, and the frame's memory is in none of them: into the first wanted layout pixman has a format for, the whole frame in one `pixman_image_composite32()` into an image pixman allocates. It answers with a frame of its own that gives that memory.
+- **Passes the response on untouched** when it was dropped, when no layouts are asked for, when a form listed before `PixelMemory` in `$accepts` is given, when the frame's memory cannot be had or is not `PixelMemory`, when pixman cannot read it (a stride that is not a positive multiple of four or is shorter than a row, checked first; or a source image pixman will not make), when the memory is already in a wanted layout, or when pixman has no format for the memory's layout or for any wanted one. It never throws for what it lacks or for a frame's fault, and stays in the pipeline; topside's kernel judges a frame nobody converted.
+- **Layouts.** pixman's formats are 32-bit words in the host's byte order, all premultiplied. On a little-endian host:
+
+| Layout | pixman format |
+|---|---|
+| `BGRA_PREMULTIPLIED` | `PIXMAN_a8r8g8b8` |
+| `RGBA_PREMULTIPLIED` | `PIXMAN_a8b8g8r8` |
+| `BGRA_STRAIGHT` | none |
+| `RGBA_STRAIGHT` | none |
+
+- **One image for each source frame and layout**, whichever pipeline asks, refilled on each redraw, so its address does not move. It is let go as soon as the source frame is gone. `release()` on the converter's frame lets go of its image and nothing else.
+
+## Testing
+
+See [.okf/runbooks/testing.md](.okf/runbooks/testing.md). The tests need ext-pixman.
 
 ## License
 
-MIT.
+MIT. See [LICENSE](LICENSE).
