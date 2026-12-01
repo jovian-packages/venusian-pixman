@@ -10,7 +10,7 @@ use Surface\Core\Providers\TopsideServiceProvider;
 use Jovian\Rendering\Pixman\Tests\Support\SuiteCanvas;
 use Jovian\Rendering\Pixman\Tests\Support\SuiteEngine;
 use Jovian\Rendering\Pixman\Tests\Support\SuiteConverter;
-use Jovian\Rendering\Pixman\Middleware\PixmanLayoutConverter;
+use Jovian\Rendering\Pixman\Middleware\PixmanFormatConverter;
 use Jovian\Rendering\Pixman\Providers\VenusianPixmanServiceProvider;
 
 /*
@@ -32,7 +32,7 @@ function core(array $config = []): RenderedInstance
     $app->registerInstance('config', new Repository(['app' => ['name' => 'venusian-pixman-tests'], 'main' => ['title' => 'Pixman Tests'], ...$config]));
     $app->register(TopsideServiceProvider::class);
     $app->register(VenusianPixmanServiceProvider::class);
-    $app->registerSingleton(PixmanLayoutConverter::class, fn () => new SuiteConverter());
+    $app->registerSingleton(PixmanFormatConverter::class, fn () => new SuiteConverter());
     $app->boot();
     $app->make('engines')->extend('suite', fn () => new SuiteEngine());
     $app->make('engines')->extend('suite-canvas', fn () => new SuiteEngine([SuiteCanvas::class, PixelMemory::class]));

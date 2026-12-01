@@ -5,6 +5,7 @@ namespace Jovian\Rendering\Pixman\Tests\Support;
 use Surface\Engines\PixelMemory;
 use Surface\Engines\FrameRequest;
 use Surface\Engines\FrameResponse;
+use Surface\NutsAndBolts\FormatSpec;
 use Surface\Contracts\Engines\Capability;
 use Surface\Contracts\Engines\FrameHolds;
 use Surface\Contracts\Engines\FrameOutcome;
@@ -13,8 +14,10 @@ use Surface\Contracts\Engines\DrawingSurface;
 use Surface\Contracts\Engines\EngineException;
 
 /**
- * The suite's own engine: frames are BGRA_PREMULTIPLIED pixman images, and each fill of a solid color fills the box of
- * its outline with pixman_image_fill_rectangles. It is what the kernel runs a pipeline to; nothing it answers is faked.
+ * The suite's own engine: frames are B, G, R, A premultiplied pixman images, and each fill of a solid color fills the
+ * box of its outline with pixman_image_fill_rectangles. A frame that holds nothing is cleared and answered wholly
+ * changed; over a backdrop or its last draw it is drawn over and answered changed in the boxes it filled. It is what
+ * the kernel runs a pipeline to; nothing it answers is faked.
  */
 class SuiteEngine extends RenderingEngineAdapter
 {
@@ -45,6 +48,17 @@ class SuiteEngine extends RenderingEngineAdapter
         return [];
     }
 
+    /** It draws only into frames of its own. */
+    public function draws(): array
+    {
+        return [];
+    }
+
+    public function makes(): array
+    {
+        return [FormatSpec::bgra8Premultiplied()];
+    }
+
     public function frame(DrawingSurface $surface): SuiteFrame
     {
         [$width, $height] = $surface->size();
@@ -56,10 +70,11 @@ class SuiteEngine extends RenderingEngineAdapter
     {
         $frame = $request->frame;
         $frame instanceof SuiteFrame || throw new EngineException('The suite engine draws only into its own frames.');
-        $frame->draw($request->lists, $request->holds !== FrameHolds::BACKDROP);
+        $clear = $request->holds === FrameHolds::NOTHING;
+        $boxes = $frame->draw($request->lists, $clear);
         [$width, $height] = $frame->size();
 
-        return new FrameResponse($frame, FrameOutcome::DRAWN, [[0, 0, $width, $height]], []);
+        return new FrameResponse($frame, FrameOutcome::DRAWN, $clear ? [[0, 0, $width, $height]] : $boxes, []);
     }
 
     protected function validateInstallation(): void

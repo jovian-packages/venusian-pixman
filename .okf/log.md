@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-01
+
+* The package description, the config comment and the measured row name the format converter and the format asked for. [converter](architecture/converter.md)
+* The converter is `PixmanFormatConverter`, and works in topside's `FormatSpec`: formats asked for in place of layouts, compared with `equals()`, its frames kept by the format's `key()`. `keeps()` answers true; it still converts the whole frame on every draw, which is how it meets that duty, so the driver's regions stand behind it. The suite's engine answers `draws()` and `makes()`, and the boxes it filled when it draws over a frame. 24 tests on PHP 8.4.27 NTS and ZTS, with topside 3cf9c72. [converter](architecture/converter.md) [testing](runbooks/testing.md)
+
 ## 2026-11-30
 
 * AGENTS.md rules 3 and 4 say what the package is now: pixman's answer, not another library's; topside and ext-pixman only.

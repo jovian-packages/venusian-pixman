@@ -4,16 +4,16 @@ namespace Jovian\Rendering\Pixman\Providers;
 
 use Surface\Engines\DrawingKernel;
 use Voyager\NutsAndBolts\ServiceProvider;
-use Jovian\Rendering\Pixman\Middleware\PixmanLayoutConverter;
+use Jovian\Rendering\Pixman\Middleware\PixmanFormatConverter;
 
 class VenusianPixmanServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->registerSingleton(PixmanLayoutConverter::class, fn () => new PixmanLayoutConverter());
+        $this->app->registerSingleton(PixmanFormatConverter::class, fn () => new PixmanFormatConverter());
 
         $this->callAfterResolving('engines.kernel', function (DrawingKernel $kernel): void {
-            $kernel->alias('pixman', PixmanLayoutConverter::class);
+            $kernel->alias('pixman', PixmanFormatConverter::class);
             if($this->app->make('config')->get('pixman.every_pipeline', false))
             {
                 $kernel->push('pixman');

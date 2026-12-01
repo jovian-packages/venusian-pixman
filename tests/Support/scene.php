@@ -39,10 +39,14 @@ function frame(string $engine = 'suite'): Frame
     return Gfx::engine($engine)->frame(new OffscreenSurface(100, 100));
 }
 
-/** A request for $frame with the square, accepting pixel memory in $layouts. */
-function request(Frame $frame, array $layouts, array $accepts = [PixelMemory::class]): FrameRequest
+/**
+ * A request for $frame with the square, accepting pixel memory in $formats.
+ *
+ * @param list<\Surface\NutsAndBolts\FormatSpec> $formats
+ */
+function request(Frame $frame, array $formats, array $accepts = [PixelMemory::class]): FrameRequest
 {
-    return new FrameRequest($frame, [square()], $accepts, $layouts);
+    return new FrameRequest($frame, [square()], $accepts, $formats);
 }
 
 /**

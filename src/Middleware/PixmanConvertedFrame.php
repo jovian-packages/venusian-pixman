@@ -5,12 +5,12 @@ namespace Jovian\Rendering\Pixman\Middleware;
 use pixman_image;
 use WeakReference;
 use Surface\Engines\PixelMemory;
+use Surface\NutsAndBolts\FormatSpec;
 use Surface\Contracts\Engines\Frame;
-use Surface\Contracts\Engines\PixelLayout;
 use Surface\Contracts\Engines\EngineException;
 
 /**
- * The converter's frame for one source frame and one layout: an image pixman allocates, which each conversion fills
+ * The converter's frame for one source frame and one format: an image pixman allocates, which each conversion fills
  * again, so its address does not move from one draw to the next. It holds its source only weakly: the size and scale
  * are copied, and when the source is gone the converter lets this frame go with it.
  */
@@ -22,21 +22,21 @@ class PixmanConvertedFrame implements Frame
 
     /** @param WeakReference<Frame> $source */
     public function __construct(
-        protected readonly PixmanLayoutConverter $converter,
+        protected readonly PixmanFormatConverter $converter,
         protected readonly WeakReference $source,
-        protected readonly PixelLayout $layout,
-        protected readonly int $format,
+        protected readonly FormatSpec $format,
+        protected readonly int $pixmanFormat,
         protected readonly int $width,
         protected readonly int $height,
         protected readonly float $scale,
     ) {
-        $image = pixman_image_create_bits($format, $width, $height, null, 0);
+        $image = pixman_image_create_bits($pixmanFormat, $width, $height, null, 0);
         if(is_null($image))
         {
             throw new EngineException("pixman cannot make a {$width}x{$height} image to convert into.");
         }
         $this->image = $image;
-        $this->memory = new PixelMemory(pixman_image_get_data($image), $width, $height, pixman_image_get_stride($image), $layout, $image);
+        $this->memory = new PixelMemory(pixman_image_get_data($image), $width, $height, pixman_image_get_stride($image), $format, $image);
     }
 
     public function size(): array
@@ -78,7 +78,7 @@ class PixmanConvertedFrame implements Frame
         {
             $this->image = null;
             $this->memory = null;
-            $this->converter->forget($this->source->get(), $this->layout);
+            $this->converter->forget($this->source->get(), $this->format);
         }
     }
 

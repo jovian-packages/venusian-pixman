@@ -1,7 +1,7 @@
 # Agent guidance — jovian/venusian-pixman
 
 1. **Read [`.okf/index.md`](.okf/index.md) first.** Open only the concepts the change touches.
-2. **The contract is Topside's** (`DrawingMiddleware`, `Frame`, `PixelMemory`, `PixelLayout`, `FrameRequest`, `FrameResponse`). Ask before assuming a change to it.
+2. **The contract is Topside's** (`DrawingMiddleware`, `Frame`, `PixelMemory`, `FormatSpec`, `FrameRequest`, `FrameResponse`). Ask before assuming a change to it.
 3. **pixman's answer, not another library's.** Every byte is what pixman makes of the call. Nothing here is made to match another library, and no test compares against one.
 4. **Dependencies:** venusian/topside and ext-pixman only. Never another jovian package, not even in tests. No FFI.
 5. **Tests** hold the converter to the contract through topside's kernel, with frames of the suite's own engine (`tests/Support/`), which draws with pixman's own calls: pixels read at chosen points before and after, every expected value written in the test. A test names the behavior it protects and fails when that logic is broken. Run them as [`.okf/runbooks/testing.md`](.okf/runbooks/testing.md) says: in a workbench, never the repo root.

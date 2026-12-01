@@ -1,6 +1,6 @@
 {
     "name": "jovian/venusian-pixman",
-    "description": "pixman for Venusian Topside: a drawing middleware that gives a frame's pixel memory in the layout asked for, through ext-pixman.",
+    "description": "pixman for Venusian Topside: a drawing middleware that gives a frame's pixel memory in the format asked for, through ext-pixman.",
     "version": "0.11.0",
     "type": "library",
     "keywords": [
